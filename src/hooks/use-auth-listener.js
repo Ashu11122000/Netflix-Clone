@@ -1,23 +1,34 @@
-import { useState, useEffect, useContext } from 'react';
-import { FirebaseContext } from '../context/firebase';
+import { useState, useEffect } from 'react';
 
 export default function useAuthListener() {
-    const [user, setUser] = useState(JSON.parse(localStorage.getItem('authUser')));
-    const { auth } = useContext(FirebaseContext); // ✅ Get `auth` from context
+    const [user, setUser] = useState(() => {
+        const storedUser = localStorage.getItem('authUser');
+        return storedUser ? JSON.parse(storedUser) : null;
+    });
 
     useEffect(() => {
-        const listener = auth.onAuthStateChanged((authUser) => { // ✅ use `auth` directly
-            if (authUser) {
-                localStorage.setItem('authUser', JSON.stringify(authUser));
-                setUser(authUser);
-            } else {
-                localStorage.removeItem('authUser');
-                setUser(null);
-            }
-        });
+        // Optional: Polling or event subscription could go here in a real auth system
+        const checkAuth = () => {
+            const storedUser = localStorage.getItem('authUser');
+            setUser(storedUser ? JSON.parse(storedUser) : null);
+        };
 
-        return () => listener(); // ✅ clean up the listener
-    }, [auth]); // ✅ include `auth` in dependency array
+        // Example: simulate checking on mount or with events (e.g., storage change)
+        checkAuth();
+
+        // Optionally listen to "storage" event across tabs
+        const handleStorageChange = (event) => {
+            if (event.key === 'authUser') {
+                checkAuth();
+            }
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+
+        return () => {
+            window.removeEventListener('storage', handleStorageChange);
+        };
+    }, []);
 
     return { user };
 }

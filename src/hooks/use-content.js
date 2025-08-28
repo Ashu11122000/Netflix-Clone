@@ -1,25 +1,21 @@
-import { useEffect, useState, useContext } from 'react';
-import { FirebaseContext } from '../context/firebase';
+import { useEffect, useState } from 'react';
+import axios from 'axios'; // Make sure axios is installed
 
 export default function useContent(target) {
     const [content, setContent] = useState([]);
-    const { firebase } = useContext(FirebaseContext);
 
     useEffect(() => {
-        firebase
-            .firestore().collection(target)
-            .get().then((snapshot) => {
-                const allContent = snapshot.docs.map((contentObj) => ({
-                    ...contentObj.data(),
-                    docId: contentObj.id,
-                }));
+        const fetchContent = async () => {
+            try {
+                const response = await axios.get(`/api/${target}`);
+                setContent(response.data);
+            } catch (error) {
+                console.error('Error fetching content:', error.message);
+            }
+        };
 
-                setContent(allContent);
-            })
-            .catch((error) => {
-                console.log(error.message);
-            });
-    }, []);
+        fetchContent();
+    }, [target]);
 
     return { [target]: content };
 }

@@ -1,14 +1,13 @@
-import React, { useState, useContext } from 'react';
+import React, { useState } from 'react';
 import { useHistory } from 'react-router-dom';
-import { FirebaseContext } from '../context/firebase';
 import { HeaderContainer } from '../containers/header';
 import { FooterContainer } from '../containers/footer';
 import { Form } from '../components';
 import * as ROUTES from '../constants/routes';
+import axios from 'axios'; // Make sure axios is installed
 
 export default function Signup() {
     const history = useHistory();
-    const { firebase } = useContext(FirebaseContext);
     const [firstName, setFirstName] = useState('');
     const [emailAddress, setEmailAddress] = useState('');
     const [password, setPassword] = useState('');
@@ -16,69 +15,74 @@ export default function Signup() {
 
     const isInvalid = firstName === '' || password === '' || emailAddress === '';
 
-    const handleSignup = (event) => {
+    const handleSignup = async (event) => {
         event.preventDefault();
 
-        // do firebase stuff
-        firebase.auth() 
-        .createUserWithEmailAndPassword(emailAddress, password)
-        .then((result) =>
-            result.user.updateProfile({
-                displayName: firstName,
-                photoURL: Math.floor(Math.random() * 5) + 1,
-            })
-            .then(() => {
+        try {
+            const response = await axios.post('/api/signup', {
+                firstName,
+                email: emailAddress,
+                password,
+                photoURL: Math.floor(Math.random() * 5) + 1
+            });
+
+            // On successful signup, store user and redirect
+            if (response.status === 200 || response.status === 201) {
+                const user = response.data;
+                localStorage.setItem('authUser', JSON.stringify(user)); // Optional: store auth
                 history.push(ROUTES.BROWSE);
-            })
-        )
-        .catch((error) => {
+            }
+        } catch (err) {
             setFirstName('');
             setEmailAddress('');
             setPassword('');
-            setError(error.message);
-        });
+            setError(err.response?.data?.message || 'Signup failed. Please try again.');
+        }
     };
 
     return (
-    
-    <>
-    
-        <HeaderContainer>
-            <Form>
-                <Form.Title>Sign up</Form.Title>
-                {error && <Form.Error>{error}</Form.Error>}
-                
-                <Form.Base onSubmit={handleSignup} method="POST">
-                    <Form.Input 
-                        placeholder="Enter your name" value={firstName}
-                        onChange={({ target }) => setFirstName(target.value)}
-                    />
+        <>
+            <HeaderContainer>
+                <Form>
+                    <Form.Title>Sign up</Form.Title>
+                    {error && <Form.Error>{error}</Form.Error>}
 
-                    <Form.Input 
-                        placeholder="Email address" value={emailAddress}
-                        onChange={({ target }) => setEmailAddress(target.value)}
-                    />
+                    <Form.Base onSubmit={handleSignup} method="POST">
+                        <Form.Input
+                            placeholder="Enter your name"
+                            value={firstName}
+                            onChange={({ target }) => setFirstName(target.value)}
+                        />
 
-                    <Form.Input 
-                        type="password" placeholder="Password" autoComplete="off"
-                        value={password} onChange={({ target }) => setPassword(target.value)}
-                    />
+                        <Form.Input
+                            placeholder="Email address"
+                            value={emailAddress}
+                            onChange={({ target }) => setEmailAddress(target.value)}
+                        />
 
-                    <Form.Submit disabled={isInvalid} type="submit">
-                        Sign Up
-                    </Form.Submit>
+                        <Form.Input
+                            type="password"
+                            placeholder="Password"
+                            autoComplete="off"
+                            value={password}
+                            onChange={({ target }) => setPassword(target.value)}
+                        />
 
-                    <Form.Text>
-                        Already a user? <Form.Link to="/signin">Sign in now</Form.Link>
-                    </Form.Text>
+                        <Form.Submit disabled={isInvalid} type="submit">
+                            Sign Up
+                        </Form.Submit>
 
-                    <Form.TextSmall>
-                        This page is protected by Google reCAPTCHA to ensure you're not a bot. Learn more.
-                    </Form.TextSmall>
-                </Form.Base>
-            </Form>
-        </HeaderContainer>
-        <FooterContainer />
-    </>    
+                        <Form.Text>
+                            Already a user? <Form.Link to="/signin">Sign in now</Form.Link>
+                        </Form.Text>
+
+                        <Form.TextSmall>
+                            This page is protected by Google reCAPTCHA to ensure you're not a bot. Learn more.
+                        </Form.TextSmall>
+                    </Form.Base>
+                </Form>
+            </HeaderContainer>
+            <FooterContainer />
+        </>
     );
 }
